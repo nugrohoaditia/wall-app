@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Wall
 
-## Getting Started
+A friendly place to leave a note, share a photo, and see new messages as they arrive.
 
-First, run the development server:
+**Live:** https://wall-app-aditia.vercel.app
 
-```bash
+## Features
+
+- A public wall with a configurable owner profile.
+- Separate display name and message fields, with a 280 Unicode-code-point limit.
+- Optional JPEG, PNG, or WebP photo (up to 4 MB).
+- Supabase Postgres persistence and Realtime updates without a page refresh.
+- Newest-first feed, duplicate prevention, retry feedback, and older-post pagination.
+- Responsive layouts, keyboard access, reduced motion, and accessible labels.
+
+## Run locally
+
+Use Node.js 24 and npm.
+
+```sh
+npm ci
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Fill in the environment variables in `.env.local` and open http://localhost:3000. The project uses Next.js, React, TypeScript, Tailwind CSS, Supabase, Lucide icons, and Sharp for image validation.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Supabase setup
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Create a Supabase project and apply the SQL migrations in `supabase/migrations` in order. They create `posts`, a rate-limit table and function, the public `wall-post-images` bucket, Realtime publication, and access policies.
 
-## Learn More
+Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the project URL and publishable key. Set `SUPABASE_SECRET_KEY` to a server-only secret key. Never prefix the secret with `NEXT_PUBLIC_`, commit it, or paste it into chat. Public users have read-only table access; writes and image uploads go through the server route.
 
-To learn more about Next.js, take a look at the following resources:
+The bucket is public: anyone with an image URL can view it. Do not upload sensitive images. The server validates and re-encodes images, attempts to remove an object if inserting the post fails, and uses a submission UUID for retry deduplication. Storage and database writes are not atomic; administrators should periodically inspect and remove orphaned files using the Storage API or dashboard.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Commands
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```sh
+npm run dev
+npm run lint
+npm test
+npm run build
+```
 
-## Deploy on Vercel
+The tests cover name and message boundaries, whitespace, and Unicode. In addition, check uploads, database authorization, two-browser Realtime, reconnect, and mobile layout when changing the relevant code.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Deployment
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Configure all three variables in the Vercel project for the desired environment, deploy the Next.js app, and verify the production domain. The published repository does not contain secrets. The production site is a public anonymous wall; the database-backed submission rate limit is a basic safeguard, not comprehensive moderation or abuse prevention.
+
+## Project layout
+
+- `app/page.tsx`: composer, feed, and Realtime subscription.
+- `app/api/posts/route.ts`: validated, rate-limited post and photo submission.
+- `app/globals.css`: theme, responsive layout, and interactions.
+- `app/layout.tsx` and `app/opengraph-image.tsx`: metadata and sharing image.
+- `lib/`: Supabase client and validation.
+- `supabase/migrations/`: database, bucket, publication, and access controls.
+
+See [AGENTS.md](AGENTS.md) and [PRD.md](PRD.md) for maintenance and product requirements.
