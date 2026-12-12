@@ -2,7 +2,7 @@
 
 ## Product
 
-Wall is a single public, anonymous message wall. Keep code, documentation, and UI in English. The wall owner and profile are placeholders; do not invent personal details. User posts and photos are public.
+Wall is a single public, anonymous message wall. Keep code, documentation, and UI in English. The wall owner's displayed name is Greg Wientjes, as requested from the mockup; do not invent personal details. User posts and photos are public.
 
 ## Architecture
 
