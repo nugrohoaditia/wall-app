@@ -44,6 +44,8 @@ npm run build
 
 The tests cover name and message boundaries, whitespace, and Unicode. In addition, check uploads, database authorization, two-browser Realtime, reconnect, and mobile layout when changing the relevant code.
 
+Source code uses four-space indentation. The global CSS file is intentionally minified; `package-lock.json` uses npm's generated format.
+
 ## Deployment
 
 Configure all three variables in the Vercel project for the desired environment, deploy the Next.js app, and verify the production domain. The published repository does not contain secrets. The production site is a public anonymous wall; the database-backed submission rate limit is a basic safeguard, not comprehensive moderation or abuse prevention.
