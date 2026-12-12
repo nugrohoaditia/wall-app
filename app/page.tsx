@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { supabase, bucket, type Post } from "@/lib/supabase";
 import { WallSkeleton } from "@/app/wall-skeleton";
+import { ProfilePhoto } from "@/app/profile-photo";
 const pageSize = 20;
 const merge = (old: Post[], incoming: Post[]) =>
     Array.from(
@@ -198,9 +199,7 @@ export default function Home() {
                             <div className="cover-circle" />
                         </div>
                         <div className="profile-inner">
-                            <div className="avatar" aria-hidden="true">
-                                G<span>.</span>
-                            </div>
+                            <ProfilePhoto />
                             <h2>Greg Wientjes</h2>
                             <p>
                                 A little corner for notes, memories, and the

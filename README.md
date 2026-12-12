@@ -1,62 +1,160 @@
-# Wall
+<div align="center">
 
-A friendly place to leave a note, share a photo, and see new messages as they arrive.
+# wall.
 
-**Live:** https://wall-app-aditia.vercel.app
+### A little space to connect.
 
-## Features
+Leave a note, share a moment, and make someone's day.
 
-- A public wall with a configurable owner profile.
-- Separate display name and message fields, with a 280 Unicode-code-point limit.
-- Optional JPEG, PNG, or WebP photo (up to 4 MB).
-- Supabase Postgres persistence and Realtime updates without a page refresh.
-- Newest-first feed, duplicate prevention, retry feedback, and older-post pagination.
-- Responsive layouts, keyboard access, reduced motion, and accessible labels.
+[**Explore the live wall**](https://wall-app-aditia.vercel.app) · [Report an issue](https://github.com/nugrohoaditia/wall-app/issues) · [Project requirements](PRD.md)
 
-## Run locally
+<br>
 
-Use Node.js 24 and npm.
+![Wall App showing its profile and message composer on desktop](docs/images/wall-desktop.png)
 
-```sh
+</div>
+
+## The idea
+
+Remember when a simple note on someone's wall could make your day? Wall brings that feeling back with a modern, responsive space for sharing messages and photos.
+
+Visitors can leave a message without creating an account. Posts are saved in Supabase and appear on the wall in real time.
+
+## What you can do
+
+| | Feature | What it means |
+| --- | --- | --- |
+| 💬 | **Leave a note** | Share a message of up to 280 Unicode code points under your chosen name. |
+| 📷 | **Share a photo** | Attach one JPEG, PNG, or WebP image up to 4 MB. |
+| ✨ | **See updates live** | New notes appear without reloading the page. |
+| 🕰️ | **Catch up** | The newest notes appear first; older posts can be loaded on demand. |
+| 📱 | **Use any screen** | The layout adapts to desktop and mobile, with keyboard and reduced-motion support. |
+
+<details>
+<summary><strong>Take a look on mobile</strong></summary>
+<br>
+<img src="docs/images/wall-mobile.png" alt="Wall App profile and composer on a mobile screen" width="390">
+</details>
+
+> Screenshots show the interface with the feed hidden to protect visitors' posts.
+
+## Getting started
+
+### Prerequisites
+
+- Node.js 24 and npm
+- A Supabase project for the database, Realtime, and Storage
+
+### 1. Install the project
+
+```bash
+git clone https://github.com/nugrohoaditia/wall-app.git
+cd wall-app
 npm ci
+```
+
+### 2. Configure the environment
+
+Copy `.env.example` to `.env.local`. On macOS or Linux:
+
+```bash
 cp .env.example .env.local
+```
+
+On PowerShell:
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+Fill in the values from your Supabase project:
+
+| Variable | Where it is used |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Project URL, available to the browser and server |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key for public reads and Realtime |
+| `SUPABASE_SECRET_KEY` | **Server only:** validated post and photo writes |
+
+Keep the secret key out of Git, browser code, and chat. Never add a `NEXT_PUBLIC_` prefix to it.
+
+### 3. Prepare Supabase
+
+Apply the SQL files in `supabase/migrations` in order. They configure the `posts` table, Realtime publication, public `wall-post-images` bucket, rate-limit function, and access controls.
+
+The wall is publicly readable. Anonymous users cannot write directly to the posts table; submissions pass through the server route.
+
+### 4. Start the app
+
+```bash
 npm run dev
 ```
 
-Fill in the environment variables in `.env.local` and open http://localhost:3000. The project uses Next.js, React, TypeScript, Tailwind CSS, Supabase, Lucide icons, and Sharp for image validation.
+Open [localhost:3000](http://localhost:3000).
 
-## Supabase setup
+## How it works
 
-Create a Supabase project and apply the SQL migrations in `supabase/migrations` in order. They create `posts`, a rate-limit table and function, the public `wall-post-images` bucket, Realtime publication, and access policies.
+1. A visitor enters a name and message and can optionally choose a photo.
+2. The server validates the request, applies a database-backed rate limit, and re-encodes valid images.
+3. The post is stored in Supabase; an optional image is stored in the `wall-post-images` bucket.
+4. Supabase Realtime delivers new posts to connected visitors. The feed merges updates by ID and shows the newest first.
 
-Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the project URL and publishable key. Set `SUPABASE_SECRET_KEY` to a server-only secret key. Never prefix the secret with `NEXT_PUBLIC_`, commit it, or paste it into chat. Public users have read-only table access; writes and image uploads go through the server route.
+A submission ID helps prevent duplicate posts when retrying an uncertain request. Uploading an image and inserting a database row are separate operations, so failed submissions attempt cleanup. Administrators should periodically check for orphaned objects using the Storage dashboard or API.
 
-The bucket is public: anyone with an image URL can view it. Do not upload sensitive images. The server validates and re-encodes images, attempts to remove an object if inserting the post fails, and uses a submission UUID for retry deduplication. Storage and database writes are not atomic; administrators should periodically inspect and remove orphaned files using the Storage API or dashboard.
+## Built with
 
-## Commands
+| Technology | Role |
+| --- | --- |
+| **Next.js + React** | Application framework and interface |
+| **TypeScript** | Typed application code |
+| **Tailwind CSS + CSS** | Responsive layout and styling |
+| **Supabase** | Postgres, Realtime, and Storage |
+| **Sharp** | Image validation and re-encoding |
+| **Vercel** | Production hosting |
 
-```sh
-npm run dev
+## Project map
+
+```text
+app/
+    api/posts/route.ts      Validated post and photo submission
+    globals.css             Minified styles and design tokens
+    layout.tsx              Root layout and metadata
+    opengraph-image.tsx     Social sharing preview
+    page.tsx                Composer, feed, and Realtime updates
+    profile-photo.tsx       Profile photo and loading placeholder
+    wall-skeleton.tsx       Loading placeholders
+lib/
+    supabase.ts             Browser client and post types
+    validation.ts           Shared input validation
+supabase/migrations/        Schema, access controls, and history
+tests/                      Validation tests
+docs/images/                README screenshots
+public/profil.jpg           Profile photo supplied for the mockup
+```
+
+## Quality checks
+
+```bash
 npm run lint
 npm test
 npm run build
 ```
 
-The tests cover name and message boundaries, whitespace, and Unicode. In addition, check uploads, database authorization, two-browser Realtime, reconnect, and mobile layout when changing the relevant code.
+Automated tests cover name and message boundaries, whitespace, and Unicode. When changing posting or the interface, also verify uploads, database authorization, Realtime in two browsers, reconnect behavior, keyboard navigation, and mobile layout.
 
-Source code uses four-space indentation. The global CSS file is intentionally minified; `package-lock.json` uses npm's generated format.
+Source code uses four-space indentation. Global CSS is intentionally minified; the npm lockfile keeps its generated format. See [AGENTS.md](AGENTS.md) for detailed maintenance instructions.
 
 ## Deployment
 
-Configure all three variables in the Vercel project for the desired environment, deploy the Next.js app, and verify the production domain. The published repository does not contain secrets. The production site is a public anonymous wall; the database-backed submission rate limit is a basic safeguard, not comprehensive moderation or abuse prevention.
+Deploy the Next.js application to Vercel and configure the three environment variables for the target environment. Verify the domain, metadata, Supabase connection, and photo upload after deployment.
 
-## Project layout
+**Public wall, public content:** Posts and uploaded photos are visible to visitors. The database-backed rate limit provides basic abuse protection; it is not a substitute for moderation.
 
-- `app/page.tsx`: composer, feed, and Realtime subscription.
-- `app/api/posts/route.ts`: validated, rate-limited post and photo submission.
-- `app/globals.css`: theme, responsive layout, and interactions.
-- `app/layout.tsx` and `app/opengraph-image.tsx`: metadata and sharing image.
-- `lib/`: Supabase client and validation.
-- `supabase/migrations/`: database, bucket, publication, and access controls.
+---
 
-See [AGENTS.md](AGENTS.md) and [PRD.md](PRD.md) for maintenance and product requirements.
+<div align="center">
+
+Made for good conversations.
+
+[Visit the wall](https://wall-app-aditia.vercel.app)
+
+</div>
