@@ -1,0 +1,1 @@
+-- Historical marker: temporary QA policies were removed from the hosted project.
